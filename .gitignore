@@ -1,0 +1,25 @@
+# 个人与运行数据（严禁提交）
+data/
+pdf_exporter_data/
+pdf_exporter/pdf_exporter_data/
+*.bin
+*.log
+
+# 二进制与分发包
+*.exe
+*.zip
+
+# 构建产物与缓存
+build/
+dist/
+pdf_exporter/build/
+pdf_exporter/dist/
+__pycache__/
+*.py[cod]
+*$py.class
+
+# 系统与编辑器
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
