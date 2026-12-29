@@ -1,3 +1,15 @@
+# 依赖与构建产物
+node_modules/
+dist/
+dist-ssr/
+src-tauri/target/
+src-tauri/gen/
+build/
+pdf_exporter/build/
+pdf_exporter/dist/
+__pycache__/
+*.py[cod]
+
 # 个人与运行数据（严禁提交）
 data/
 pdf_exporter_data/
@@ -5,18 +17,11 @@ pdf_exporter/pdf_exporter_data/
 *.bin
 *.log
 
-# 二进制与分发包
+# 二进制、安装包与压缩包
 *.exe
+*.dll
 *.zip
-
-# 构建产物与缓存
-build/
-dist/
-pdf_exporter/build/
-pdf_exporter/dist/
-__pycache__/
-*.py[cod]
-*$py.class
+*.msi
 
 # 系统与编辑器
 .vscode/

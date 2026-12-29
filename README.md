@@ -1,55 +1,44 @@
-# 课表小窗
+# 川师教务工具箱（Tauri v2 重构版）
 
-四川师范大学教务系统（`jwcxk.sicnu.edu.cn`）课表的 Windows 桌面常驻小窗（PyQt6 全新重构版）。
+四川师范大学开源桌面助手，将 **桌面课表小窗**（`jwcxk.sicnu.edu.cn`）与 **免 C-Lodop 教务高清 PDF 导出工具**（`202.115.194.60`）合二为一，使用 **Tauri v2（Rust + TypeScript + React + Tailwind CSS）** 完全重构（原 Python/PyQt6 版本归档于 `main` 分支与 `v1.0-python` 标签）。
 
-- **今日视图**：按时间顺序列出今天的课，进行中的课带有高亮边框、进度条与倒计时，支持滚轮平滑滚动；底部展示本周彩色课点概览和明日预告。
-- **整周视图**：7 天 × 15 节抗锯齿网格，含日期表头、午休/晚间时段分割线、实时红色时间线与悬停反馈。
-- **自动续期**：登录一次后自动每 5 分钟同步；Cookie 过期时由内置独立 Edge profile 在后台无头静默续期，**无需安装任何浏览器扩展**。
-- **系统托盘**：常驻右下角托盘，左键单击快速唤起，右键完整菜单。
+## 核心特性
 
-## 启动与交互
+- **极轻原生体积**：复用 Windows WebView2 内核，Rust 原生异步后端 + React 前端，彻底告别 PyQt6 多份运行时体积膨胀。
+- **双窗口合一 & 系统托盘**：
+  - **课表小窗**：无边框悬浮卡片，支持「今日 / 整周」视图切换、实时进行中进度条与倒计时、本周概览、明日预告、单日停课与临时补课安排（仅存本机）、光明/淡彩/深色三套主题、透明度调节、置顶、开机自启与每 5 分钟自动后台同步/静默续期。
+  - **教务 PDF 导出**：内置金智统一身份认证 AES-128-CBC 加密登录、`/authserver/bfp/info` 设备指纹注册、企业微信/短信多因子动态验证码与「信任此设备」DPAPI 持久化免验，严格执行 ASP.NET WebForms PostBack 抓取 14 类官方报表，调用本机 Edge 无头模式生成 A4 矢量高清 PDF（可选附加「四川师范大学教务处制」防伪水印）。
+- **纯净隐私边界**：所有课表缓存、Session、密码与设备指纹仅存本机 `%LOCALAPPDATA%\SicnuEduToolkit`（凭据与信任 Cookie 经 Windows DPAPI 加密）。
 
-双击 `课表小窗.exe`（或桌面快捷方式）即可无黑框启动。
+---
 
-- **拖动与多屏**：按住窗口空白处拖动，支持多屏并自动记忆位置
-- **切换视图**：双击窗口空白处，或点击右上角「整周」/「今日」按钮
-- **翻周**：整周视图下滚轮滚动，或点击 `‹` `›` /「回本周」
-- **右键课程**：查看详情、针对当天停课/恢复、添加或删除临时安排（存本地，不被同步覆盖）
-- **右键空白 / 托盘图标**：切换学期、立即同步、小窗内登录、切换主题（鲜艳 / 淡彩 / 深色）、窗口置顶、不透明度、开机自启、退出
+## 目录结构
 
-## 登录与续期
-
-右键小窗 → **登录（小窗内）…**，弹出独立 Edge 窗口（profile 位于 `%LOCALAPPDATA%\KebiaoWidget\edge_profile`，不影响日常浏览器），完成统一身份认证后窗口会自动关闭并开始同步。备用方式：右键 → **手动粘贴 Cookie…**。
-
-## 文件结构
-
-| 文件 | 用途 |
+| 路径 | 用途 |
 | --- | --- |
-| `app.py` | 主入口、同步控制器、开机自启 |
-| `widget.py` | PyQt6 现代化桌面界面与系统托盘 |
-| `schedule.py` | 课表解析、周次/调课模型、自动避撞色 |
-| `source.py` | 教务接口、Edge 登录与无头静默续期 |
-| `data/` | 本地配置、课表缓存、停课与临时安排、会话 Cookie（仅本机） |
+| `src/` | React 19 + TypeScript + Tailwind v4 双窗口前端（`ScheduleWidget` / `PdfExporter`） |
+| `src-tauri/src/` | Rust 后端：`jwcxk.rs`（新教务同步）、`cas_pdf.rs`（CAS + MFA + PostBack）、`pdf_render.rs`（A4 PDF 渲染）、`schedule.rs`、`cdp.rs`、`dpapi.rs`、`storage.rs` |
+| `.github/` | Issue 与 PR 模板 |
+| `docs/ci-build-windows.yml` | GitHub Actions 自动构建配置参考（需移入 `.github/workflows/` 启用） |
 
 ---
 
-# 教务 PDF 导出工具（`教务PDF导出.exe`）
+## 本地开发与构建
 
-直连四川师范大学教务综合平台（`202.115.194.60`），彻底绕开 C-Lodop 打印控件，支持一键生成与教务打印页排版一致的矢量高清 A4 PDF（可选附加「四川师范大学教务处制」防伪水印）。
+需要 Windows 10/11、Node.js 20+、pnpm 9+ 与 Rust（`msvc` 或 `gnu` 工具链）：
 
-- **双模式统一身份认证登录**：支持学号/密码直接登录（自动完成浏览器设备指纹注册，并内置企业微信/短信动态验证码及「信任此设备」免二次验证持久化），以及纯净隔离 Edge 窗口扫码/滑块登录。
-- **支持 14 类官方教务报表**：按学期课程成绩表、全部学期汇总成绩册、平时成绩、中/英文成绩证明、绩点算法证明、期末准考证、考试安排表、在读学籍证明、推免生证明及领书明细等，导出目录默认保存至桌面 `教务PDF导出`。
-- **源码结构（`pdf_exporter/`）**：
-  - `pdf_exporter/main.py`：PyQt6 桌面端界面与异步登录/导出调度
-  - `pdf_exporter/sicnu_client.py`：CAS AES 加密、MFA 二次认证、DPAPI 本地凭据与报表抓取
-  - `pdf_exporter/pdf_render.py`：HTML 净化、资源内联、防伪水印与 Edge 无头矢量 PDF 渲染
-  - `pdf_exporter/教务PDF导出.spec`：PyInstaller 单文件打包配置
-  - `pdf_exporter_data/`：仅本机加密保存的登录凭据与可信设备 Cookie（默认不随发行包携带）
+```powershell
+pnpm install
+pnpm tauri dev              # 热更新联合调试
+pnpm typecheck && pnpm build # 前端类型检查与打包
+cd src-tauri && cargo test   # 运行 Rust 单元测试
+pnpm tauri build             # 构建发行版 .exe / 安装包
+```
+
+> 说明：Windows 正式单文件静态发行包建议在 MSVC 工具链（或使用 `docs/ci-build-windows.yml` 配合 GitHub Actions `windows-latest` CI）下构建；若使用 MinGW GNU 工具链构建，运行同目录需附带 `WebView2Loader.dll`（位于构建产物目录）。
 
 ---
 
-## 开发、打包与参与协作
+## 参与协作
 
-- 依赖清单见 [requirements.txt](requirements.txt)，安装依赖后即可直接运行 `python app.py` 或 `python pdf_exporter/main.py`。
-- 欢迎通过 Issue 反馈适配问题或通过 Pull Request 共建新报表与新特性，提交前请阅读 [CONTRIBUTING.md](CONTRIBUTING.md)。
-- 本项目基于 [MIT License](LICENSE) 开源（个人运行数据及构建 `.exe` 均已通过 `.gitignore` 自动屏蔽）。
+欢迎通过 Issue 反馈适配问题或提交 Pull Request 共建新报表与功能改进，请先阅读 [CONTRIBUTING.md](CONTRIBUTING.md)。本项目基于 [MIT License](LICENSE) 开源。

@@ -1,0 +1,47 @@
+name: Windows Tauri v2 Build & Test
+
+on:
+  push:
+    branches: [main, v2-rewrite]
+  pull_request:
+    branches: [main, v2-rewrite]
+
+jobs:
+  build-and-test:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 10
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Setup Rust stable (MSVC)
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Install frontend dependencies
+        run: pnpm install --frozen-lockfile || pnpm install
+
+      - name: Typecheck & build frontend
+        run: pnpm typecheck && pnpm build
+
+      - name: Run Rust unit tests
+        working-directory: src-tauri
+        run: cargo test
+
+      - name: Build Tauri release binary (MSVC)
+        run: pnpm tauri build --no-bundle
+
+      - name: Upload release executable artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: sicnu-edu-toolkit-windows-x64
+          path: src-tauri/target/release/sicnu-edu-toolkit.exe
